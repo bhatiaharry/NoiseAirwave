@@ -217,6 +217,11 @@ fun VerticalEqSlider(
     }
     val thumbColor = if (enabled) activeColor else NoiseColors.TextDisabled
 
+    var dragValue by remember { mutableStateOf(value) }
+    LaunchedEffect(value) {
+        if (dragValue != value) dragValue = value
+    }
+
     Column(
         modifier = Modifier
             .width(64.dp)
@@ -237,6 +242,9 @@ fun VerticalEqSlider(
 
         androidx.compose.foundation.layout.Spacer(Modifier.height(NoiseSpacing.S))
 
+        var dragValue by remember { mutableStateOf(value) }
+        LaunchedEffect(value) { dragValue = value }
+
         Box(
             modifier = Modifier
                 .width(12.dp)
@@ -249,15 +257,15 @@ fun VerticalEqSlider(
                             val heightPx = 200.dp.roundToPx() - 28.dp.roundToPx()
                             val deltaY = change.position.y - change.previousPosition.y
                             val delta = -deltaY / heightPx
-                            val newValue = (value + delta * 24f).coerceIn(-12f, 12f)
-                            onValueChange(newValue)
+                            dragValue = (dragValue + delta * 24f).coerceIn(-12f, 12f)
+                            onValueChange(dragValue)
                         },
                     )
                     detectTapGestures { offset ->
                         val heightPx = 200.dp.roundToPx() - 28.dp.roundToPx()
                         val fraction = 1f - ((offset.y - 14.dp.roundToPx()) / heightPx).coerceIn(0f, 1f)
-                        val newValue = (fraction * 24f - 12f).coerceIn(-12f, 12f)
-                        onValueChange(newValue)
+                        dragValue = (fraction * 24f - 12f).coerceIn(-12f, 12f)
+                        onValueChange(dragValue)
                     }
                 },
         ) {
@@ -273,14 +281,14 @@ fun VerticalEqSlider(
                 val usableHeight = heightPx - 2f * thumbRadiusPx
                 val topY = thumbRadiusPx
                 val centerY = topY + usableHeight * 0.5f
-                val thumbY = topY + usableHeight * (1f - ((value + 12f) / 24f).coerceIn(0f, 1f))
+                val thumbY = topY + usableHeight * (1f - ((dragValue + 12f) / 24f).coerceIn(0f, 1f))
 
                 val activeColor = when {
-                    value > 6 -> NoiseColors.AccentRed
-                    value > 3 -> NoiseColors.AccentAmber
-                    value > 0 -> NoiseColors.AccentAmber
-                    value > -3 -> NoiseColors.AccentGreen
-                    value > -6 -> NoiseColors.AccentCyan
+                    dragValue > 6 -> NoiseColors.AccentRed
+                    dragValue > 3 -> NoiseColors.AccentAmber
+                    dragValue > 0 -> NoiseColors.AccentAmber
+                    dragValue > -3 -> NoiseColors.AccentGreen
+                    dragValue > -6 -> NoiseColors.AccentCyan
                     else -> NoiseColors.AccentCyan
                 }
                 val thumbColor = if (enabled) activeColor else NoiseColors.TextDisabled
@@ -450,6 +458,13 @@ fun BassBoostSlider(
     val fillColor = if (value > 0) NoiseColors.AccentAmber else NoiseColors.SurfaceBorder
 
     Column(modifier = Modifier.fillMaxWidth()) {
+        var dragValue by remember { mutableStateOf(value) }
+        LaunchedEffect(value) {
+            if (dragValue != value) dragValue = value
+        }
+
+        val fillColor = if (dragValue > 0) NoiseColors.AccentAmber else NoiseColors.SurfaceBorder
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -457,7 +472,7 @@ fun BassBoostSlider(
         ) {
             Text(text = "BASS BOOST", style = MaterialTheme.typography.bodyMedium, color = NoiseColors.TextSecondary)
             Text(
-                text = "$value%",
+                text = "$dragValue%",
                 style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
                 color = if (enabled) fillColor else NoiseColors.TextDisabled,
             )
@@ -472,17 +487,19 @@ fun BassBoostSlider(
                 .pointerInput(enabled) {
                     if (!enabled) return@pointerInput
                     detectVerticalDragGestures(
+                        onDragStart = { dragValue = value },
                         onVerticalDrag = { change, _ ->
                             change.consume()
                             val deltaY = change.position.y - change.previousPosition.y
                             val delta = -deltaY / 200f
-                            val newValue = (value + (delta * 100).toInt()).coerceIn(0, 100)
-                            onValueChange(newValue)
+                            dragValue = (dragValue + (delta * 100).toInt()).coerceIn(0, 100)
+                            onValueChange(dragValue)
                         },
                     )
                     detectTapGestures { offset ->
                         val fraction = (offset.x / 300f).coerceIn(0f, 1f)
-                        onValueChange((fraction * 100).toInt())
+                        dragValue = (fraction * 100).toInt()
+                        onValueChange(dragValue)
                     }
                 },
         ) {
@@ -490,7 +507,7 @@ fun BassBoostSlider(
                 val h = size.height
                 val trackY = h / 2f
                 val trackH = 6.dp.toPx()
-                val fraction = (value / 100f).coerceIn(0f, 1f)
+                val fraction = (dragValue / 100f).coerceIn(0f, 1f)
                 val fillW = size.width * fraction
 
                 drawRoundRect(

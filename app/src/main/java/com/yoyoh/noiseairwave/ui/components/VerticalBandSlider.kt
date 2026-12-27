@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -50,29 +55,40 @@ fun VerticalBandSlider(
         return valueRange.start + normalized * range
     }
 
+    var dragValue by remember { mutableStateOf(value) }
+    LaunchedEffect(value) {
+        if (dragValue != value) dragValue = value
+    }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(trackHeight)
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
-                    onDragStart = { offset -> onValueChange(valueFor(offset.y)) },
+                    onDragStart = { dragValue = value },
                     onDragEnd = { },
                     onDragCancel = { },
                     onVerticalDrag = { change, _ ->
                         change.consume()
-                        onValueChange(valueFor(change.position.y))
+                        val deltaY = change.position.y - change.previousPosition.y
+                        val delta = -deltaY / usable * range
+                        dragValue = (dragValue + delta).coerceIn(valueRange.start, valueRange.endInclusive)
+                        onValueChange(dragValue)
                     },
                 )
             }
             .pointerInput(Unit) {
-                detectTapGestures { offset -> onValueChange(valueFor(offset.y)) }
+                detectTapGestures { offset ->
+                    dragValue = valueFor(offset.y)
+                    onValueChange(dragValue)
+                }
             },
     ) {
         Canvas(modifier = Modifier.fillMaxWidth().height(trackHeight)) {
             val centerX = size.width / 2f
             val top = thumbRadiusPx
-            val fraction = ((value - valueRange.start) / range).coerceIn(0f, 1f)
+            val fraction = ((dragValue - valueRange.start) / range).coerceIn(0f, 1f)
             val thumbY = bottom - fraction * usable
 
             // Inactive track.
